@@ -1,14 +1,22 @@
 name: Build Nightly APK
 
 on:
+  push:
+    tags:
+      - "v*"
   schedule:
     # Runs at 02:17 America/Buenos_Aires.
     - cron: "17 5 * * *"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional tag/release to upload signed APKs to (e.g. v1.0.0)"
+        required: false
+        type: string
 
 permissions:
   actions: read
-  contents: read
+  contents: write
 
 concurrency:
   group: nightly-apk-${{ github.ref }}
@@ -22,11 +30,14 @@ jobs:
       previous-sha: ${{ steps.nightly-changes.outputs.previous-sha }}
       should-build: ${{ steps.nightly-changes.outputs.should-build }}
       short-sha: ${{ steps.nightly-changes.outputs.short-sha }}
+      release-tag: ${{ steps.nightly-changes.outputs.release-tag }}
 
     steps:
-      - name: Check for new master changes
+      - name: Check for new main changes
         id: nightly-changes
         uses: actions/github-script@v9
+        env:
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
         with:
           script: |
             const owner = context.repo.owner;
@@ -34,15 +45,25 @@ jobs:
             const workflow_id = 'nightly-apk.yml';
             const currentSha = context.sha;
             const shortSha = currentSha.slice(0, 7);
+            const isTagPush = context.eventName === 'push' && context.ref.startsWith('refs/tags/');
+            const releaseTag = isTagPush
+              ? context.ref.replace('refs/tags/', '')
+              : (process.env.INPUT_RELEASE_TAG || '').trim();
 
-            if (context.eventName === 'workflow_dispatch') {
+            core.setOutput('release-tag', releaseTag);
+
+            if (context.eventName === 'workflow_dispatch' || isTagPush) {
               core.setOutput('current-sha', currentSha);
               core.setOutput('previous-sha', '');
               core.setOutput('short-sha', shortSha);
               core.setOutput('should-build', 'true');
               await core.summary
-                .addHeading('Nightly APK')
-                .addRaw(`Manual run requested for ${currentSha}. Building APKs.`)
+                .addHeading('Kanso APK Build')
+                .addRaw(
+                  releaseTag
+                    ? `Building APKs for ${releaseTag} (${shortSha}).`
+                    : `Manual run requested for ${currentSha}. Building APKs.`
+                )
                 .write();
               return;
             }
@@ -51,7 +72,7 @@ jobs:
               owner,
               repo,
               workflow_id,
-              branch: 'master',
+              branch: 'main',
               status: 'success',
               per_page: 20,
             });
@@ -65,15 +86,15 @@ jobs:
             core.setOutput('short-sha', shortSha);
             core.setOutput('should-build', shouldBuild ? 'true' : 'false');
 
-            const summary = core.summary.addHeading('Nightly APK');
+            const summary = core.summary.addHeading('Kanso Nightly APK');
             if (shouldBuild) {
               summary.addRaw(
                 previousSha
-                  ? `master moved from ${previousSha} to ${currentSha}. Building APKs.`
+                  ? `main moved from ${previousSha} to ${currentSha}. Building APKs.`
                   : `No previous successful nightly was found. Building APKs for ${currentSha}.`
               );
             } else {
-              summary.addRaw(`master is still at ${currentSha}. Skipping APK build.`);
+              summary.addRaw(`main is still at ${currentSha}. Skipping APK build.`);
             }
             await summary.write();
 
@@ -107,7 +128,7 @@ jobs:
             KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
             keytool -genkey -v -keystore pixelplayer-ci.jks -alias pixelplayeross-ci-key -keyalg RSA -keysize 4096 -validity 10000 \
               -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
-              -dname "CN=PixelPlayer CI Throwaway, OU=Dev, O=PixelPlayer, L=World, S=World, C=US"
+              -dname "CN=Kanso CI Throwaway, OU=Dev, O=Kanso, L=World, S=World, C=US"
           fi
           {
             echo "storeFile=pixelplayer-ci.jks"
@@ -116,10 +137,10 @@ jobs:
             echo "keyPassword=$KEYSTORE_PASSWORD"
           } > keystore.properties
 
-      - name: Build Phone nightly release APKs
+      - name: Build Kanso release split APKs
         run: ./gradlew :app:assembleRelease -Ppixelplayer.enableAbiSplits=true
 
-      - name: Verify Phone nightly split APKs
+      - name: Verify Kanso release split APKs
         run: |
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
           for apk in \
@@ -130,10 +151,10 @@ jobs:
             "$tools/apksigner" verify --verbose "$apk"
           done
 
-      - name: Upload Phone nightly split APK artifacts
+      - name: Upload Kanso split APK artifacts
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: PixelPlayer-phone-nightly-${{ needs.changes.outputs.short-sha }}
+          name: Kanso-phone-nightly-${{ needs.changes.outputs.short-sha }}
           path: |
             app/build/outputs/apk/release/app-arm64-v8a-release.apk
             app/build/outputs/apk/release/app-armeabi-v7a-release.apk
@@ -143,10 +164,25 @@ jobs:
 
       # Kept as its own artifact so the APK download stays small, and longer than
       # the APKs because installed nightlies keep crashing after those expire.
-      - name: Upload Phone nightly R8 mapping
+      - name: Upload Kanso R8 mapping
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: PixelPlayer-phone-nightly-${{ needs.changes.outputs.short-sha }}-mapping
+          name: Kanso-phone-nightly-${{ needs.changes.outputs.short-sha }}-mapping
           path: app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload signed APKs to GitHub Release
+        if: needs.changes.outputs.release-tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.changes.outputs.release-tag }}
+        run: |
+          mkdir -p release-assets
+          cp app/build/outputs/apk/release/app-arm64-v8a-release.apk "release-assets/Kanso-${RELEASE_TAG}-arm64-v8a.apk"
+          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk "release-assets/Kanso-${RELEASE_TAG}-armeabi-v7a.apk"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/*.apk --clobber
+          else
+            gh release create "$RELEASE_TAG" release-assets/*.apk --title "Kanso ${RELEASE_TAG}" --generate-notes --latest
+          fi

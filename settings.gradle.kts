@@ -28,6 +28,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PixelPlayer"
+rootProject.name = "Kanso"
 include(":app")
 include(":baselineprofile")
