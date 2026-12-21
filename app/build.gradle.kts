@@ -41,6 +41,7 @@ val enableComposeCompilerReports = providers.gradleProperty("pixelplayer.enableC
 android {
     namespace = "com.lostf1sh.pixelplayeross"
     compileSdk = 37
+    compileSdkMinor = 1
 
     sourceSets {
         getByName("androidTest") {
