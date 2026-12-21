@@ -83,6 +83,9 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
     @Inject
     lateinit var songMetadataEditor: dagger.Lazy<SongMetadataEditor>
 
+    @Inject
+    lateinit var listeningProfileManager: dagger.Lazy<com.lostf1sh.pixelplayeross.data.equalizer.ListeningProfileManager>
+
     private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     companion object {
@@ -130,7 +133,7 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 NOTIFICATION_CHANNEL_ID,
-                "PixelPlayer Music Playback",
+                "Kanso Music Playback",
                 NotificationManager.IMPORTANCE_LOW
             )
             val notificationManager = getSystemService(NotificationManager::class.java)
@@ -142,6 +145,8 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
         registerActivityLifecycleCallbacks(PhoneOrientationPolicy)
 
         syncManager.get().start()
+
+        listeningProfileManager.get().start()
 
         m3uSyncCoordinator.get().start()
 

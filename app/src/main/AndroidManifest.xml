@@ -142,17 +142,6 @@
             tools:node="merge" />
 
         <receiver
-            android:name=".ui.glancewidget.PixelPlayerGlanceWidgetReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/pixelplayer_glance_widget_info" />
-        </receiver>
-
-        <receiver
             android:name=".ui.glancewidget.BarWidget4x1Receiver"
             android:exported="false">
             <intent-filter>
@@ -161,28 +150,6 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/bar_widget_4x1_info" />
-        </receiver>
-
-        <receiver
-            android:name=".ui.glancewidget.ControlWidget4x2Receiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/control_widget_4x2_info" />
-        </receiver>
-
-        <receiver
-            android:name=".ui.glancewidget.GridWidget2x2Receiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/grid_widget_2x2_info" />
         </receiver>
 
         <receiver android:name=".data.service.SleepTimerReceiver" android:exported="false" />
@@ -230,28 +197,6 @@
             tools:ignore="ExportedContentProvider" />
 
         <service
-            android:name=".data.service.tile.ShuffleAllTileService"
-            android:exported="true"
-            android:label="@string/tile_shuffle_all"
-            android:icon="@drawable/ic_shortcut_shuffle"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
-
-        <service
-            android:name=".data.service.tile.LastPlaylistTileService"
-            android:exported="true"
-            android:label="@string/tile_last_playlist"
-            android:icon="@drawable/ic_shortcut_playlist"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
-
-        <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
             android:enabled="false"
             android:exported="false">
@@ -259,15 +204,6 @@
                 android:name="autoStoreLocales"
                 android:value="true" />
         </service>
-
-        <receiver
-            android:name=".data.update.UpdateInstallReceiver"
-            android:exported="false" />
-
-        <service
-            android:name=".data.update.UpdateDownloadService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
 
     </application>
 

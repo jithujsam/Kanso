@@ -375,7 +375,13 @@ fun HomeScreen(
                           showStreamingProviderSheet = true
                     },
                     onMenuClick = onOpenSidebar,
-                    isScrolled = isScrolledPastThreshold.value
+                    isScrolled = isScrolledPastThreshold.value,
+                    onSearchClick = {
+                        navController.navigateSafely(Screen.Search.route)
+                    },
+                    onEqualizerClick = {
+                        navController.navigateSafely(Screen.Equalizer.route)
+                    }
                 )
             }
         ) { innerPadding ->
@@ -518,22 +524,8 @@ fun HomeScreen(
                     }
                 }
 
-                // Seasonal: December to mid-January, until dismissed for that year.
-                recapHomeCard?.let { entry ->
-                    item(
-                        key = "recap_home_card",
-                        contentType = "recap_home_card"
-                    ) {
-                        RecapHomeCard(
-                            entry = entry,
-                            onOpen = { navController.navigateSafely(Screen.Recap.createRoute(entry.year)) },
-                            onDismiss = { recapEntryViewModel.dismissHomeCard(entry.year) },
-                            modifier = Modifier.animateItem()
-                        )
-                    }
-                }
-
-                if (useNavigationRail && dailyMixSongs.isNotEmpty()) {
+                // Zen mode: omit RecapHomeCard, DailyMixSection, and StatsOverviewCard.
+                if (useNavigationRail && homeMixPreviewSongs.isNotEmpty()) {
                     if (recentlyPlayedSongs.size >= RecentlyPlayedSectionMinSongsToShow) {
                         item(
                             key = "recently_played_section",
@@ -564,117 +556,39 @@ fun HomeScreen(
                     }
 
                     item(
-                        key = "foldable_dashboard_row",
-                        contentType = "foldable_dashboard_row"
+                        key = "recently_added_section",
+                        contentType = "recently_added_section"
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                DailyMixSection(
-                                    songs = dailyMixSongs,
-                                    onClickOpen = {
-                                        navController.navigateSafely(Screen.DailyMixScreen.route)
-                                    },
-                                    onNavigateToAlbum = { song ->
-                                        navController.navigateSafelyReplacing(
-                                            route = Screen.AlbumDetail.createRoute(song.albumId),
-                                            patternToPop = Screen.AlbumDetail.route
-                                        )
-                                    },
-                                    onNavigateToArtist = { song ->
-                                        navController.navigateSafelyReplacing(
-                                            route = Screen.ArtistDetail.createRoute(song.artistId),
-                                            patternToPop = Screen.ArtistDetail.route
-                                        )
-                                    },
-                                    onNavigateToGenre = { song ->
-                                        song.genre?.let {
-                                            navController.navigateSafely(Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")))
-                                        }
-                                    },
-                                    playerViewModel = playerViewModel,
-                                    topSpacing = 0.dp
+                        RecentlyAddedSection(
+                            songs = homeMixPreviewSongs,
+                            onSongClick = { song ->
+                                playerViewModel.showAndPlaySong(
+                                    song = song,
+                                    contextSongs = homeMixPreviewSongs,
+                                    queueName = recentlyAddedQueueName
                                 )
-                            }
-                            Box(modifier = Modifier.weight(1f)) {
-                                StatsOverviewCard(
-                                    state = homeStatsOverviewState,
-                                    onClick = { navController.navigateSafely(Screen.Stats.route) }
+                            },
+                            onSongLongClick = { song ->
+                                songForOptions = HomeSongOptions(
+                                    song = song,
+                                    queueSongs = homeMixPreviewSongs,
+                                    queueName = recentlyAddedQueueName
                                 )
-                            }
-                        }
-                    }
-
-                    if (homeMixPreviewSongs.isNotEmpty()) {
-                        item(
-                            key = "recently_added_section",
-                            contentType = "recently_added_section"
-                        ) {
-                            RecentlyAddedSection(
-                                songs = homeMixPreviewSongs,
-                                onSongClick = { song ->
+                            },
+                            onPlayAllClick = {
+                                homeMixPreviewSongs.firstOrNull()?.let { firstSong ->
                                     playerViewModel.showAndPlaySong(
-                                        song = song,
+                                        song = firstSong,
                                         contextSongs = homeMixPreviewSongs,
                                         queueName = recentlyAddedQueueName
                                     )
-                                },
-                                onSongLongClick = { song ->
-                                    songForOptions = HomeSongOptions(
-                                        song = song,
-                                        queueSongs = homeMixPreviewSongs,
-                                        queueName = recentlyAddedQueueName
-                                    )
-                                },
-                                onPlayAllClick = {
-                                    homeMixPreviewSongs.firstOrNull()?.let { firstSong ->
-                                        playerViewModel.showAndPlaySong(
-                                            song = firstSong,
-                                            contextSongs = homeMixPreviewSongs,
-                                            queueName = recentlyAddedQueueName
-                                        )
-                                    }
-                                },
-                                currentSongId = currentSong?.id,
-                                contentPadding = PaddingValues(start = 16.dp, end = 24.dp)
-                            )
-                        }
+                                }
+                            },
+                            currentSongId = currentSong?.id,
+                            contentPadding = PaddingValues(start = 16.dp, end = 24.dp)
+                        )
                     }
                 } else {
-                    if (dailyMixSongs.isNotEmpty()) {
-                        item(
-                            key = "daily_mix_section",
-                            contentType = "daily_mix_section"
-                        ) {
-                            DailyMixSection(
-                                songs = dailyMixSongs,
-                                onClickOpen = {
-                                    navController.navigateSafely(Screen.DailyMixScreen.route)
-                                },
-                                onNavigateToAlbum = { song ->
-                                    navController.navigateSafelyReplacing(
-                                        route = Screen.AlbumDetail.createRoute(song.albumId),
-                                        patternToPop = Screen.AlbumDetail.route
-                                    )
-                                },
-                                onNavigateToArtist = { song ->
-                                    navController.navigateSafelyReplacing(
-                                        route = Screen.ArtistDetail.createRoute(song.artistId),
-                                        patternToPop = Screen.ArtistDetail.route
-                                    )
-                                },
-                                onNavigateToGenre = { song ->
-                                    song.genre?.let {
-                                        navController.navigateSafely(Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")))
-                                    }
-                                },
-                                playerViewModel = playerViewModel
-                            )
-                        }
-                    }
-
                     if (recentlyPlayedSongs.size >= RecentlyPlayedSectionMinSongsToShow) {
                         item(
                             key = "recently_played_section",
@@ -738,17 +652,6 @@ fun HomeScreen(
                                 contentPadding = PaddingValues(start = 16.dp, end = 24.dp)
                             )
                         }
-                    }
-
-                    // Always shown, even before any listening history, so Stats stays reachable.
-                    item(
-                        key = "listening_stats_preview",
-                        contentType = "listening_stats_preview"
-                    ) {
-                        StatsOverviewCard(
-                            state = homeStatsOverviewState,
-                            onClick = { navController.navigateSafely(Screen.Stats.route) }
-                        )
                     }
                 }
             }

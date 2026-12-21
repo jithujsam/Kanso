@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lostf1sh.pixelplayeross.data.equalizer.EqualizerManager
 import com.lostf1sh.pixelplayeross.data.equalizer.EqualizerPreset
+import com.lostf1sh.pixelplayeross.data.equalizer.ListeningGearType
+import com.lostf1sh.pixelplayeross.data.equalizer.ListeningProfile
+import com.lostf1sh.pixelplayeross.data.equalizer.ListeningProfileManager
 import com.lostf1sh.pixelplayeross.data.preferences.EqualizerPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.di.AppScope
@@ -64,9 +67,55 @@ data class EqualizerUiState(
 class EqualizerViewModel @Inject constructor(
     private val equalizerManager: EqualizerManager,
     private val equalizerPreferencesRepository: EqualizerPreferencesRepository,
+    private val listeningProfileManager: ListeningProfileManager,
+    private val audioOutputStateHolder: AudioOutputStateHolder,
     @param:AppScope private val appScope: CoroutineScope,
     @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context
 ) : ViewModel() {
+
+    val listeningProfiles: StateFlow<List<ListeningProfile>> =
+        equalizerPreferencesRepository.listeningProfilesFlow
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val activeListeningProfileId: StateFlow<String?> =
+        equalizerPreferencesRepository.activeListeningProfileIdFlow
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val autoSwitchProfilesEnabled: StateFlow<Boolean> =
+        equalizerPreferencesRepository.autoSwitchProfilesEnabledFlow
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val activeOutputDevice: StateFlow<AudioOutputDevice?> = audioOutputStateHolder.activeDevice
+
+    fun applyListeningProfile(profile: ListeningProfile) {
+        viewModelScope.launch { listeningProfileManager.applyProfile(profile) }
+    }
+
+    fun saveCurrentAsListeningProfile(
+        name: String,
+        gearType: ListeningGearType,
+        bindCurrentDevice: Boolean,
+        bindKindOnly: Boolean,
+        autoSwitch: Boolean,
+    ) {
+        viewModelScope.launch {
+            listeningProfileManager.saveCurrentAsProfile(
+                name = name,
+                gearType = gearType,
+                bindCurrentDevice = bindCurrentDevice,
+                bindKindOnly = bindKindOnly,
+                autoSwitch = autoSwitch,
+            )
+        }
+    }
+
+    fun deleteListeningProfile(profileId: String) {
+        viewModelScope.launch { listeningProfileManager.deleteProfile(profileId) }
+    }
+
+    fun setAutoSwitchProfilesEnabled(enabled: Boolean) {
+        viewModelScope.launch { listeningProfileManager.setAutoSwitchEnabled(enabled) }
+    }
     
     companion object {
         private const val TAG = "EqualizerViewModel"

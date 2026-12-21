@@ -150,41 +150,44 @@ class FileExplorerStateHolder(
         private const val UNKNOWN_AUDIO_COUNT = -1
     }
 
+    private val _selectedFoldersOnly = MutableStateFlow(false)
+    val selectedFoldersOnly: StateFlow<Boolean> = _selectedFoldersOnly.asStateFlow()
+
     init {
         refreshAvailableStorages()
 
         combine(
             userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow
-        ) { allowed, blocked ->
-            Pair(allowed, blocked)
+            userPreferencesRepository.blockedDirectoriesFlow,
+            userPreferencesRepository.selectedFoldersOnlyFlow
+        ) { allowed, blocked, selectedOnly ->
+            Triple(allowed, blocked, selectedOnly)
         }
-            .onEach { (allowed, blocked) ->
+            .onEach { (allowed, blocked, selectedOnly) ->
                 _allowedDirectories.value = allowed.map(::normalizePath).toSet()
                 _blockedDirectories.value = blocked.map(::normalizePath).toSet()
+                _selectedFoldersOnly.value = selectedOnly
             }
             .launchIn(scope)
 
         combine(
             _rawCurrentDirectoryChildren,
             _allowedDirectories,
-            _blockedDirectories
-        ) { rawEntries, allowed, blocked ->
-            Triple(rawEntries, allowed, blocked)
-        }
-            .mapLatest { (rawEntries, allowed, blocked) ->
-                val resolver = DirectoryRuleResolver(allowed, blocked)
-                rawEntries.map { raw ->
-                    DirectoryEntry(
-                        file = raw.file,
-                        directAudioCount = raw.directAudioCount,
-                        totalAudioCount = raw.totalAudioCount,
-                        canonicalPath = raw.canonicalPath,
-                        displayName = raw.displayName,
-                        isBlocked = resolver.isBlocked(raw.canonicalPath)
-                    )
-                }
+            _blockedDirectories,
+            _selectedFoldersOnly
+        ) { rawEntries, allowed, blocked, selectedOnly ->
+            val resolver = DirectoryRuleResolver(allowed, blocked, selectedFoldersOnly = selectedOnly)
+            rawEntries.map { raw ->
+                DirectoryEntry(
+                    file = raw.file,
+                    directAudioCount = raw.directAudioCount,
+                    totalAudioCount = raw.totalAudioCount,
+                    canonicalPath = raw.canonicalPath,
+                    displayName = raw.displayName,
+                    isBlocked = resolver.isBlocked(raw.canonicalPath)
+                )
             }
+        }
             .flowOn(mapperDispatcher)
             .onEach {
                 _currentDirectoryChildren.value = it.toImmutableList()
@@ -193,9 +196,10 @@ class FileExplorerStateHolder(
         combine(
             _rawAllAudioFolders,
             _allowedDirectories,
-            _blockedDirectories
-        ) { rawEntries, allowed, blocked ->
-            val resolver = DirectoryRuleResolver(allowed, blocked)
+            _blockedDirectories,
+            _selectedFoldersOnly
+        ) { rawEntries, allowed, blocked, selectedOnly ->
+            val resolver = DirectoryRuleResolver(allowed, blocked, selectedFoldersOnly = selectedOnly)
             rawEntries.map { raw ->
                 DirectoryEntry(
                     file = raw.file,
@@ -210,6 +214,11 @@ class FileExplorerStateHolder(
             .flowOn(mapperDispatcher)
             .onEach { _allAudioFolders.value = it }
             .launchIn(scope)
+    }
+
+    suspend fun setSelectedFoldersOnly(enabled: Boolean) {
+        _selectedFoldersOnly.value = enabled
+        userPreferencesRepository.setSelectedFoldersOnly(enabled)
     }
 
     fun refreshAvailableStorages() {
@@ -344,7 +353,33 @@ class FileExplorerStateHolder(
     suspend fun toggleDirectoryAllowed(file: File) {
         val currentAllowed = _allowedDirectories.value.toMutableSet()
         val currentBlocked = _blockedDirectories.value.toMutableSet()
+        val selectedOnly = _selectedFoldersOnly.value
         val path = normalizePath(file)
+
+        if (selectedOnly) {
+            val isExplicitlyAllowed = currentAllowed.contains(path)
+            val isEffectivelyBlocked = DirectoryRuleResolver(
+                allowed = currentAllowed,
+                blocked = currentBlocked,
+                selectedFoldersOnly = true
+            ).isBlocked(path)
+
+            if (isEffectivelyBlocked) {
+                currentBlocked.remove(path)
+                currentAllowed.add(path)
+            } else if (isExplicitlyAllowed) {
+                currentAllowed.remove(path)
+                currentBlocked.removeAll { it.startsWith("$path/") }
+            } else {
+                // Inside a selected parent folder: exclude just this subfolder.
+                currentBlocked.add(path)
+            }
+
+            _allowedDirectories.value = currentAllowed
+            _blockedDirectories.value = currentBlocked
+            userPreferencesRepository.updateDirectorySelections(currentAllowed, currentBlocked)
+            return
+        }
 
         val isEffectivelyBlocked = DirectoryRuleResolver(currentAllowed, currentBlocked).isBlocked(path)
 

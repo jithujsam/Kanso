@@ -497,6 +497,13 @@ class PlayerViewModel @Inject constructor(
             initialValue = true
         )
 
+    val showLyrics: StateFlow<Boolean> = userPreferencesRepository.showLyricsFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = true
+        )
+
     /**
      * Whether tapping the background of the player sheet toggles its state.
      * When disabled, users must use gestures or buttons to expand/collapse.

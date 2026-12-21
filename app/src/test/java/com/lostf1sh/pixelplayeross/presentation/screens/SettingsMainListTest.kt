@@ -47,18 +47,27 @@ class SettingsMainListTest {
     )
 
     @Test
-    fun `main list ends with updates followed by about`() {
+    fun `main list ends with device capabilities followed by about`() {
         assertEquals(MainSettingsEntry.Category(SettingsCategory.ABOUT), mainSettingsEntries.last())
-        assertEquals(MainSettingsEntry.Destination.UPDATES, mainSettingsEntries[mainSettingsEntries.lastIndex - 1])
+        assertEquals(
+            MainSettingsEntry.Category(SettingsCategory.DEVICE_CAPABILITIES),
+            mainSettingsEntries[mainSettingsEntries.lastIndex - 1]
+        )
     }
 
     @Test
-    fun `main list shows every category and destination exactly once`() {
-        val expected = SettingsCategory.entries.map { MainSettingsEntry.Category(it) } +
-            MainSettingsEntry.Destination.entries
+    fun `main list shows only zen flac categories`() {
+        val expected = listOf(
+            MainSettingsEntry.Category(SettingsCategory.EQUALIZER),
+            MainSettingsEntry.Category(SettingsCategory.PLAYBACK),
+            MainSettingsEntry.Destination.LYRICS,
+            MainSettingsEntry.Category(SettingsCategory.LIBRARY),
+            MainSettingsEntry.Category(SettingsCategory.APPEARANCE),
+            MainSettingsEntry.Category(SettingsCategory.DEVICE_CAPABILITIES),
+            MainSettingsEntry.Category(SettingsCategory.ABOUT),
+        )
 
-        assertEquals(expected.size, mainSettingsEntries.size)
-        assertEquals(expected.toSet(), mainSettingsEntries.toSet())
+        assertEquals(expected, mainSettingsEntries)
     }
 
     @Test
@@ -69,10 +78,8 @@ class SettingsMainListTest {
     }
 
     @Test
-    fun `equalizer appears with playback and lyrics in the main list`() {
-        val lyricsIndex = mainSettingsEntries.indexOf(MainSettingsEntry.Destination.LYRICS)
-
-        assertEquals(MainSettingsEntry.Category(SettingsCategory.EQUALIZER), mainSettingsEntries[lyricsIndex + 1])
+    fun `equalizer sits first in the main list`() {
+        assertEquals(MainSettingsEntry.Category(SettingsCategory.EQUALIZER), mainSettingsEntries.first())
     }
 
     @Test

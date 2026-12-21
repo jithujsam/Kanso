@@ -8,38 +8,43 @@ package com.lostf1sh.pixelplayeross.utils
  */
 class DirectoryRuleResolver(
     allowed: Set<String>,
-    blocked: Set<String>
+    blocked: Set<String>,
+    private val selectedFoldersOnly: Boolean = false
 ) {
     private val allowedRoots = allowed.mapNotNull { normalize(it) }.toSet()
     private val blockedRoots = blocked.mapNotNull { normalize(it) }.toSet()
 
+    val isFilteringActive: Boolean
+        get() = selectedFoldersOnly || blockedRoots.isNotEmpty()
+
     private val hasRules = allowedRoots.isNotEmpty() || blockedRoots.isNotEmpty()
 
     fun isBlocked(path: String): Boolean {
-        if (!hasRules) return false
-        
-        var deepestBlockLen = -1
-        var deepestAllowLen = -1
-
-        for (root in blockedRoots) {
-            if (isParentOrSame(root, path)) {
-                if (root.length > deepestBlockLen) {
-                    deepestBlockLen = root.length
-                }
-            }
+        if (selectedFoldersOnly) {
+            if (allowedRoots.isEmpty()) return true
+            val deepestAllowLen = deepestMatchLen(allowedRoots, path)
+            if (deepestAllowLen == -1) return true
+            val deepestBlockLen = deepestMatchLen(blockedRoots, path)
+            return deepestBlockLen > deepestAllowLen
         }
 
+        if (!hasRules) return false
+
+        val deepestBlockLen = deepestMatchLen(blockedRoots, path)
         if (deepestBlockLen == -1) return false
 
-        for (root in allowedRoots) {
-            if (isParentOrSame(root, path)) {
-                if (root.length > deepestAllowLen) {
-                    deepestAllowLen = root.length
-                }
+        val deepestAllowLen = deepestMatchLen(allowedRoots, path)
+        return deepestBlockLen > deepestAllowLen
+    }
+
+    private fun deepestMatchLen(roots: Set<String>, path: String): Int {
+        var deepest = -1
+        for (root in roots) {
+            if (isParentOrSame(root, path) && root.length > deepest) {
+                deepest = root.length
             }
         }
-
-        return deepestBlockLen > deepestAllowLen
+        return deepest
     }
 
     private fun normalize(path: String?): String? {

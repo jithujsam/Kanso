@@ -91,6 +91,7 @@ fun LyricsSettingsScreen(
     settingsViewModel: SettingsViewModel = hiltViewModel(),
     highlightKey: String? = null
 ) {
+    val showLyrics by settingsViewModel.showLyrics.collectAsStateWithLifecycle()
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     var fontSizeDraft by remember(uiState.lyricsFontSizeSp) { mutableFloatStateOf(uiState.lyricsFontSizeSp) }
     var blurStrengthDraft by remember(uiState.animatedLyricsBlurStrength) {
@@ -180,6 +181,15 @@ fun LyricsSettingsScreen(
         ) {
             item(key = "lyrics_readability") {
                 LyricsSettingsSubsection(title = stringResource(R.string.setcat_lyrics_readability_section)) {
+                    SwitchSettingItem(
+                        title = "Show lyrics",
+                        subtitle = "Show local embedded or .lrc lyrics when available. Turn off to hide lyrics controls completely.",
+                        checked = showLyrics,
+                        onCheckedChange = settingsViewModel::setShowLyrics,
+                        leadingIcon = {
+                            Icon(Icons.Rounded.Mic, null, tint = MaterialTheme.colorScheme.secondary)
+                        }
+                    )
                     LyricsSliderItem(
                         title = stringResource(R.string.setcat_lyrics_font_size_title),
                         subtitle = stringResource(R.string.setcat_lyrics_font_size_subtitle),

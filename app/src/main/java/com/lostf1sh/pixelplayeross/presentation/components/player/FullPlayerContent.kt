@@ -364,7 +364,11 @@ fun FullPlayerContent(
         } else {
             val lyrics = lyricsProvider()
             if (lyrics?.synced.isNullOrEmpty() && lyrics?.plain.isNullOrEmpty()) {
-                showFetchLyricsDialog = true
+                android.widget.Toast.makeText(
+                    context,
+                    "No local lyrics found",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
             } else {
                 showLyricsSheet = true
             }
@@ -1747,40 +1751,44 @@ private fun SongMetadataDisplaySection(
             }
         }
 
+        val showLyrics by playerViewModel.showLyrics.collectAsStateWithLifecycle()
+
         if (showQueueButton) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(height = 42.dp, width = 50.dp)
-                        .clip(
-                            RoundedCornerShape(
-                                topStart = 50.dp,
-                                topEnd = 6.dp,
-                                bottomStart = 50.dp,
-                                bottomEnd = 6.dp
+                if (showLyrics) {
+                    Box(
+                        modifier = Modifier
+                            .size(height = 42.dp, width = 50.dp)
+                            .clip(
+                                RoundedCornerShape(
+                                    topStart = 50.dp,
+                                    topEnd = 6.dp,
+                                    bottomStart = 50.dp,
+                                    bottomEnd = 6.dp
+                                )
                             )
+                            .background(chipColor)
+                            .clickable { onClickLyrics() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.rounded_lyrics_24),
+                            contentDescription = stringResource(R.string.presentation_batch_g_player_cd_lyrics),
+                            tint = chipContentColor
                         )
-                        .background(chipColor)
-                        .clickable { onClickLyrics() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.rounded_lyrics_24),
-                        contentDescription = stringResource(R.string.presentation_batch_g_player_cd_lyrics),
-                        tint = chipContentColor
-                    )
+                    }
                 }
                 Box(
                     modifier = Modifier
                         .size(height = 42.dp, width = 50.dp)
                         .clip(
                             RoundedCornerShape(
-                                topStart = 6.dp,
+                                topStart = if (showLyrics) 6.dp else 50.dp,
                                 topEnd = 50.dp,
-                                bottomStart = 6.dp,
+                                bottomStart = if (showLyrics) 6.dp else 50.dp,
                                 bottomEnd = 50.dp
                             )
                         )
@@ -1795,7 +1803,7 @@ private fun SongMetadataDisplaySection(
                     )
                 }
             }
-        } else {
+        } else if (showLyrics) {
             FilledIconButton(
                 modifier = Modifier
                     .size(width = 48.dp, height = 48.dp),

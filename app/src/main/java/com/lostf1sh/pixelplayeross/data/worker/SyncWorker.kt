@@ -216,7 +216,12 @@ constructor(
 
                     val allowedDirs = userPreferencesRepository.allowedDirectoriesFlow.first()
                     val blockedDirs = userPreferencesRepository.blockedDirectoriesFlow.first()
-                    val directoryResolver = DirectoryRuleResolver(allowedDirs, blockedDirs)
+                    val selectedFoldersOnly = userPreferencesRepository.selectedFoldersOnlyFlow.first()
+                    val directoryResolver = DirectoryRuleResolver(
+                        allowed = allowedDirs,
+                        blocked = blockedDirs,
+                        selectedFoldersOnly = selectedFoldersOnly
+                    )
                     
                     val lastSyncTimestamp = userPreferencesRepository.getLastSyncTimestamp()
                     // Libraries synced before the accent fix stored titles whose é/ç/à had

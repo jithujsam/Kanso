@@ -117,16 +117,12 @@ internal sealed interface MainSettingsEntry {
  * are derived from this list, so adding a row here cannot leave the group outline out of step.
  */
 internal val mainSettingsEntries: List<MainSettingsEntry> = buildList {
-    SettingsCategory.entries
-        .filter { it != SettingsCategory.DEVICE_CAPABILITIES && it != SettingsCategory.ABOUT }
-        .forEach { category ->
-            add(MainSettingsEntry.Category(category))
-            if (category == SettingsCategory.PLAYBACK) add(MainSettingsEntry.Destination.LYRICS)
-        }
-    add(MainSettingsEntry.Destination.DOWNLOADS)
+    add(MainSettingsEntry.Category(SettingsCategory.EQUALIZER))
+    add(MainSettingsEntry.Category(SettingsCategory.PLAYBACK))
+    add(MainSettingsEntry.Destination.LYRICS)
+    add(MainSettingsEntry.Category(SettingsCategory.LIBRARY))
+    add(MainSettingsEntry.Category(SettingsCategory.APPEARANCE))
     add(MainSettingsEntry.Category(SettingsCategory.DEVICE_CAPABILITIES))
-    add(MainSettingsEntry.Destination.ACCOUNTS)
-    add(MainSettingsEntry.Destination.UPDATES)
     add(MainSettingsEntry.Category(SettingsCategory.ABOUT))
 }
 

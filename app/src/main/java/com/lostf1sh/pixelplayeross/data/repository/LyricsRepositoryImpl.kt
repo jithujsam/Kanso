@@ -218,8 +218,7 @@ class LyricsRepositoryImpl @Inject constructor(
 
     private val gson = Gson()
 
-    private suspend fun isExternalLyricsEnabled(): Boolean =
-        userPreferencesRepository.externalLyricsEnabledFlow.first()
+    private suspend fun isExternalLyricsEnabled(): Boolean = false
 
     /**
      * Executes multiple remote search strategies in parallel and returns the first non-empty result set.

@@ -578,6 +578,24 @@ class SettingsViewModel @Inject constructor(
     // which pops that destination and clears this view model in the same frame. Running the
     // write and the follow-up rescan on the application scope keeps them from being
     // cancelled halfway, which would drop the user's exclusions.
+    val selectedFoldersOnly: StateFlow<Boolean> = fileExplorerStateHolder.selectedFoldersOnly
+
+    fun setSelectedFoldersOnly(enabled: Boolean) {
+        hasPendingDirectoryRuleChanges = true
+        latestDirectoryRuleUpdateJob = appScope.launch(Dispatchers.Main.immediate) {
+            fileExplorerStateHolder.setSelectedFoldersOnly(enabled)
+        }
+    }
+
+    val showLyrics: StateFlow<Boolean> = userPreferencesRepository.showLyricsFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setShowLyrics(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setShowLyrics(enabled)
+        }
+    }
+
     fun toggleDirectoryAllowed(file: File) {
         hasPendingDirectoryRuleChanges = true
         latestDirectoryRuleUpdateJob = appScope.launch(Dispatchers.Main.immediate) {
