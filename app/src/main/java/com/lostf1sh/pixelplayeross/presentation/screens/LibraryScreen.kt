@@ -914,7 +914,7 @@ fun LibraryScreen(
                     )
                 )
                 if (!isCompactNavigation) {
-                    val showTabIndicator = false
+                    val showTabIndicator = true
                     PrimaryScrollableTabRow(
                         selectedTabIndex = currentTabIndex,
                         containerColor = Color.Transparent,
@@ -923,12 +923,17 @@ fun LibraryScreen(
                             if (showTabIndicator) {
                                 TabRowDefaults.PrimaryIndicator(
                                     modifier = Modifier.tabIndicatorOffset(selectedTabIndex = currentTabIndex),
-                                    height = 3.dp,
-                                    color = MaterialTheme.colorScheme.primary
+                                    height = 2.dp,
+                                    color = MaterialTheme.colorScheme.onBackground
                                 )
                             }
                         },
-                        divider = {}
+                        divider = {
+                            androidx.compose.material3.HorizontalDivider(
+                                thickness = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            )
+                        }
                     ) {
                         tabTitles.forEachIndexed { index, rawId ->
                             val tabId = rawId.toLibraryTabIdOrNull() ?: LibraryTabId.SONGS

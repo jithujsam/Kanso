@@ -80,42 +80,64 @@ fun PixelPlayerStatusBarStyle(
 }
 
 val DarkColorScheme = darkColorScheme(
-    primary = PixelPlayerPurplePrimary,
-    secondary = PixelPlayerPink,
-    tertiary = PixelPlayerOrange,
-    background = PixelPlayerPurpleDark,
-    surface = PixelPlayerSurface,
-    onPrimary = PixelPlayerWhite,
-    onSecondary = PixelPlayerWhite,
-    onTertiary = PixelPlayerWhite,
-    onBackground = PixelPlayerWhite,
-    onSurface = PixelPlayerLightPurple,
-    error = Color(0xFFFF5252),
-    onError = PixelPlayerWhite
+    primary = KansoDarkFg,
+    onPrimary = KansoDarkBg,
+    primaryContainer = KansoDarkContainerHigh,
+    onPrimaryContainer = KansoDarkFg,
+    secondary = KansoDarkFg,
+    onSecondary = KansoDarkBg,
+    secondaryContainer = KansoDarkContainer,
+    onSecondaryContainer = KansoDarkFg,
+    tertiary = KansoDarkMuted,
+    onTertiary = KansoDarkBg,
+    tertiaryContainer = KansoDarkContainer,
+    onTertiaryContainer = KansoDarkFg,
+    background = KansoDarkBg,
+    onBackground = KansoDarkFg,
+    surface = KansoDarkSurface,
+    onSurface = KansoDarkFg,
+    surfaceVariant = KansoDarkContainer,
+    onSurfaceVariant = KansoDarkMuted,
+    surfaceContainerLowest = KansoDarkBg,
+    surfaceContainerLow = KansoDarkSurface,
+    surfaceContainer = KansoDarkContainer,
+    surfaceContainerHigh = KansoDarkContainerHigh,
+    surfaceContainerHighest = Color(0xFF2B2B30),
+    outline = KansoDarkOutline,
+    outlineVariant = KansoDarkOutline,
+    error = Color(0xFFE57373),
+    onError = KansoDarkBg
 )
 
 val LightColorScheme = lightColorScheme(
-    primary = LightPrimary,
-    onPrimary = PixelPlayerWhite,
-    primaryContainer = LightPrimaryContainer,
-    onPrimaryContainer = LightOnPrimaryContainer,
-    secondary = PixelPlayerPink,
-    onSecondary = PixelPlayerWhite,
-    secondaryContainer = PixelPlayerPink.copy(alpha = 0.15f),
-    onSecondaryContainer = PixelPlayerPink.copy(alpha = 0.85f),
-    tertiary = PixelPlayerOrange,
-    onTertiary = PixelPlayerBlack,
-    background = LightBackground,
-    onBackground = LightOnSurface,
-    surface = LightSurface,
-    onSurface = LightOnSurface,
-    surfaceVariant = LightSurfaceVariant,
-    onSurfaceVariant = LightOnSurfaceVariant,
-    outline = LightOutline,
-    outlineVariant = LightOutline.copy(alpha = 0.6f),
-    surfaceTint = LightPrimary,
-    error = Color(0xFFD32F2F),
-    onError = PixelPlayerWhite
+    primary = KansoLightFg,
+    onPrimary = KansoLightBg,
+    primaryContainer = KansoLightContainerHigh,
+    onPrimaryContainer = KansoLightFg,
+    secondary = KansoLightFg,
+    onSecondary = KansoLightBg,
+    secondaryContainer = KansoLightContainer,
+    onSecondaryContainer = KansoLightFg,
+    tertiary = KansoLightMuted,
+    onTertiary = KansoLightBg,
+    tertiaryContainer = KansoLightContainer,
+    onTertiaryContainer = KansoLightFg,
+    background = KansoLightBg,
+    onBackground = KansoLightFg,
+    surface = KansoLightSurface,
+    onSurface = KansoLightFg,
+    surfaceVariant = KansoLightContainer,
+    onSurfaceVariant = KansoLightMuted,
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = KansoLightBg,
+    surfaceContainer = KansoLightContainer,
+    surfaceContainerHigh = KansoLightContainerHigh,
+    surfaceContainerHighest = Color(0xFFE0DDD6),
+    outline = KansoLightOutline,
+    outlineVariant = KansoLightOutline,
+    surfaceTint = KansoLightFg,
+    error = Color(0xFFB3261E),
+    onError = Color(0xFFFFFFFF)
 )
 
 fun isAmoledThemePreset(preset: String): Boolean = preset == ThemePreset.AMOLED
@@ -135,9 +157,7 @@ fun ColorScheme.withAmoledSurfaces(): ColorScheme = copy(
 )
 
 /**
- * AMOLED always uses a dark palette, even when the app is set to light mode. The accents come
- * from [colorSchemePairOverride] (the app-wide now-playing palette) when the user enabled it,
- * otherwise from the wallpaper/dynamic dark scheme.
+ * AMOLED always uses a dark palette, even when the app is set to light mode.
  */
 internal fun resolveAmoledColorScheme(
     colorSchemePairOverride: ColorSchemePair?,
@@ -147,17 +167,7 @@ internal fun resolveAmoledColorScheme(
 fun getAmoledColorScheme(
     context: Context,
     colorSchemePairOverride: ColorSchemePair? = null,
-): ColorScheme = resolveAmoledColorScheme(colorSchemePairOverride) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        try {
-            dynamicDarkColorScheme(context)
-        } catch (e: Exception) {
-            DarkColorScheme
-        }
-    } else {
-        DarkColorScheme
-    }
-}
+): ColorScheme = resolveAmoledColorScheme(colorSchemePairOverride) { DarkColorScheme }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -168,21 +178,10 @@ fun PixelPlayerTheme(
     interfaceAppearance: InterfaceAppearance = InterfaceAppearance(),
     content: @Composable () -> Unit
 ) {
-    val context = LocalContext.current
     val isAmoled = isAmoledThemePreset(themePreset)
     val finalColorScheme = when {
-        isAmoled -> remember(context, colorSchemePairOverride) {
-            getAmoledColorScheme(context, colorSchemePairOverride)
-        }
-        colorSchemePairOverride == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            try {
-                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            } catch (e: Exception) {
-                if (darkTheme) DarkColorScheme else LightColorScheme
-            }
-        }
-        colorSchemePairOverride != null -> {
-            if (darkTheme) colorSchemePairOverride.dark else colorSchemePairOverride.light
+        isAmoled -> remember(colorSchemePairOverride) {
+            DarkColorScheme.withAmoledSurfaces()
         }
         darkTheme -> DarkColorScheme
         else -> LightColorScheme

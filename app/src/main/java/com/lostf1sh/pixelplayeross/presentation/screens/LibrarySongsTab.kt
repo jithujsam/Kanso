@@ -238,7 +238,7 @@ fun LibrarySongsTab(
                     .padding(start = 12.dp, end = 24.dp, bottom = 6.dp)
                     .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
                     .fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
                 contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
             ) {
                 items(12, key = { "skeleton_song_$it" }) { index ->
@@ -292,7 +292,7 @@ fun LibrarySongsTab(
                                     bottomInset = if (hasCurrentSong) bottomBarHeight + MiniPlayerHeight else bottomBarHeight
                                 ),
                             state = activeListState,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(0.dp),
                             contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
                         ) {
 

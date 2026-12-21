@@ -176,22 +176,13 @@ fun EnhancedSongListItem(
         if (state.isSelected) 1f else 0f
     }
 
-    val animatedCornerRadius = lerpDp(24.dp, 50.dp, highlightProgress)
-    val animatedAlbumCornerRadius = lerpDp(10.dp, 50.dp, highlightProgress)
-    val selectionScale = lerpFloat(1f, 0.98f, selectionScaleProgress)
-    val selectionBorderWidth = lerpDp(0.dp, 2.5.dp, selectionVisualProgress)
+    val animatedCornerRadius = lerpDp(0.dp, 8.dp, highlightProgress)
+    val animatedAlbumCornerRadius = 6.dp
+    val selectionScale = lerpFloat(1f, 0.985f, selectionScaleProgress)
+    val selectionBorderWidth = lerpDp(0.dp, 1.5.dp, selectionVisualProgress)
 
-    val surfaceShape = remember(animatedCornerRadius, customShape, highlightProgress) {
-        when {
-            customShape == null -> RoundedCornerShape(animatedCornerRadius)
-            // Segmented list corners relax towards a fully rounded container while the
-            // song is highlighted, and return to the segment's own corners afterwards.
-            customShape is CornerBasedShape && highlightProgress > 0f ->
-                HighlightMorphShape(customShape, highlightProgress)
-            customShape is CornerBasedShape -> customShape
-            isHighlighted -> RoundedCornerShape(animatedCornerRadius)
-            else -> customShape
-        }
+    val surfaceShape = remember(animatedCornerRadius, highlightProgress) {
+        RoundedCornerShape(animatedCornerRadius)
     }
 
     val albumShape = remember(animatedAlbumCornerRadius) {
@@ -199,17 +190,17 @@ fun EnhancedSongListItem(
     }
 
     val colors = MaterialTheme.colorScheme
-    val baseContainerColor = containerColorOverride ?: colors.surfaceContainerLow
-    val playbackContainerColor = lerpColor(baseContainerColor, colors.primaryContainer, highlightProgress)
-    val containerColor = lerpColor(playbackContainerColor, colors.secondaryContainer, selectionVisualProgress)
+    val baseContainerColor = Color.Transparent
+    val playbackContainerColor = lerpColor(baseContainerColor, colors.surfaceContainerHigh.copy(alpha = 0.55f), highlightProgress)
+    val containerColor = lerpColor(playbackContainerColor, colors.surfaceContainerHighest, selectionVisualProgress)
 
     val baseContentColor = colors.onSurface
-    val playbackContentColor = lerpColor(baseContentColor, colors.onPrimaryContainer, highlightProgress)
-    val contentColor = lerpColor(playbackContentColor, colors.onSecondaryContainer, selectionVisualProgress)
+    val playbackContentColor = lerpColor(baseContentColor, colors.onBackground, highlightProgress)
+    val contentColor = lerpColor(playbackContentColor, colors.onBackground, selectionVisualProgress)
 
     val selectionBorderColor = lerpColor(colors.primary.copy(alpha = 0f), colors.primary, selectionVisualProgress)
-    val mvContainerColor = lerpColor(colors.onSurface, colors.primaryContainer, highlightProgress)
-    val mvContentColor = lerpColor(colors.surfaceContainerHigh, colors.onPrimaryContainer, highlightProgress)
+    val mvContainerColor = colors.onSurfaceVariant.copy(alpha = 0.72f)
+    val mvContentColor = Color.Transparent
     val selectionOverlayColor = lerpColor(
         Color.Transparent,
         colors.primary.copy(alpha = 0.7f),
@@ -333,10 +324,11 @@ fun EnhancedSongListItem(
             // contentColorFor() would fall back to the parent's LocalContentColor.
             contentColor = contentColor,
         ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 13.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (showAlbumArt) {
@@ -435,23 +427,24 @@ fun EnhancedSongListItem(
                 }
 
                 if (showTrailingAction) {
-                    FilledIconButton(
+                    androidx.compose.material3.IconButton(
                         onClick = { onMoreOptionsClick(song) },
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = mvContentColor,
-                            contentColor = mvContainerColor
-                        ),
-                        modifier = Modifier
-                            .size(36.dp)
-                            .padding(end = 4.dp)
+                        modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.MoreVert,
                             contentDescription = stringResource(R.string.presentation_batch_g_list_cd_more_for_title, song.title),
-                            modifier = Modifier.size(24.dp)
+                            tint = mvContainerColor,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
+            }
+            androidx.compose.material3.HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                thickness = 0.5.dp,
+                color = colors.outlineVariant.copy(alpha = 0.45f)
+            )
             }
         }
     }

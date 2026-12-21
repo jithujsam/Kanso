@@ -2064,21 +2064,19 @@ private fun EfficientSlider(
         }
     }
 
-    WavySliderExpressive(
-        value = { valueState.value },
+    Slider(
+        value = valueState.value.coerceIn(0f, 1f),
         onValueChange = onValueChangeWithHaptics,
-        onValueCommit = onValueCommit,
+        onValueChangeFinished = { onValueCommit(valueState.value.coerceIn(0f, 1f)) },
         interactionSource = interactionSource,
-        activeTrackColor = activeTrackColor,
-        inactiveTrackColor = inactiveTrackColor,
-        thumbColor = thumbColor,
-        isPlaying = isPlaying,
-        isVisible = isVisible,
-        trackEdgePadding = trackEdgePadding,
-        semanticsLabel = stringResource(R.string.cd_playback_position),
+        colors = SliderDefaults.colors(
+            thumbColor = thumbColor,
+            activeTrackColor = activeTrackColor,
+            inactiveTrackColor = inactiveTrackColor.copy(alpha = 0.35f)
+        ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp, horizontal = 0.dp)
+            .padding(horizontal = trackEdgePadding)
     )
 }
 
@@ -2134,25 +2132,20 @@ private fun EfficientTimeLabels(
         }
 
         if (!audioMetaLabel.isNullOrBlank()) {
-            Surface(
+            Text(
+                text = audioMetaLabel,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 11.sp,
+                    letterSpacing = 0.4.sp
+                ),
+                color = textColor.copy(alpha = 0.65f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(horizontal = 58.dp),
-                shape = RoundedCornerShape(999.dp),
-                color = textColor.copy(alpha = 0.14f),
-                contentColor = textColor.copy(alpha = 0.96f)
-            ) {
-                Text(
-                    text = audioMetaLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
-                )
-            }
+                    .padding(horizontal = 58.dp)
+            )
         }
     }
 }

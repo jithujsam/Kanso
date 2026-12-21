@@ -66,7 +66,7 @@ internal fun rememberSheetThemeState(
     systemColorScheme: ColorScheme,
     isAmoledTheme: Boolean = false
 ): SheetThemeState {
-    val isAlbumArtTheme = playerThemePreference == ThemePreference.ALBUM_ART
+    val isAlbumArtTheme = false
     val hasAlbumArt = !currentSong?.albumArtUriString.isNullOrBlank()
 
     val activePlayerScheme = remember(activePlayerSchemePair, isDarkTheme) {
