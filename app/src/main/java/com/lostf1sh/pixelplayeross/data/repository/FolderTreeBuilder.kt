@@ -23,11 +23,16 @@ class FolderTreeBuilder @Inject constructor() {
         blockedDirs: Set<String>,
         isFolderFilterActive: Boolean,
         folderSource: FolderSource,
-        context: Context
+        context: Context,
+        selectedFoldersOnly: Boolean = false
     ): List<MusicFolder> {
-        val resolver = DirectoryRuleResolver(allowedDirs, blockedDirs)
+        val resolver = DirectoryRuleResolver(
+            allowed = allowedDirs,
+            blocked = blockedDirs,
+            selectedFoldersOnly = selectedFoldersOnly
+        )
 
-        val filteredSongs = if (isFolderFilterActive && blockedDirs.isNotEmpty()) {
+        val filteredSongs = if (selectedFoldersOnly || (isFolderFilterActive && blockedDirs.isNotEmpty())) {
             folderSongs.filter { song ->
                 val normalizedParent = normalizePath(song.parentDirectoryPath)
                 normalizedParent.isNotBlank() && !resolver.isBlocked(normalizedParent)

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.lostf1sh.pixelplayeross.data.equalizer.EqualizerPreset
+import com.lostf1sh.pixelplayeross.data.equalizer.ListeningProfile
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -37,6 +38,9 @@ class EqualizerPreferencesRepository @Inject constructor(
         val VIEW_MODE = stringPreferencesKey("equalizer_view_mode")
         val CUSTOM_PRESETS = stringPreferencesKey("custom_presets_json")
         val PINNED_PRESETS = stringPreferencesKey("pinned_presets_json")
+        val LISTENING_PROFILES = stringPreferencesKey("listening_profiles_json")
+        val ACTIVE_LISTENING_PROFILE_ID = stringPreferencesKey("active_listening_profile_id")
+        val AUTO_SWITCH_PROFILES_ENABLED = booleanPreferencesKey("auto_switch_profiles_enabled")
     }
 
     val equalizerViewModeFlow: Flow<UserPreferencesRepository.EqualizerViewMode> = dataStore.data.map { preferences ->
@@ -271,6 +275,54 @@ class EqualizerPreferencesRepository @Inject constructor(
         current[index] = current[index].copy(bandLevels = bandLevels)
         dataStore.edit { preferences ->
             preferences[Keys.CUSTOM_PRESETS] = json.encodeToString(current)
+        }
+    }
+
+    val listeningProfilesFlow: Flow<List<ListeningProfile>> = dataStore.data.map { preferences ->
+        val raw = preferences[Keys.LISTENING_PROFILES] ?: return@map emptyList()
+        runCatching { json.decodeFromString<List<ListeningProfile>>(raw) }.getOrDefault(emptyList())
+    }
+
+    val activeListeningProfileIdFlow: Flow<String?> = dataStore.data.map { preferences ->
+        preferences[Keys.ACTIVE_LISTENING_PROFILE_ID]?.takeIf { it.isNotBlank() }
+    }
+
+    val autoSwitchProfilesEnabledFlow: Flow<Boolean> = dataStore.data.map { preferences ->
+        preferences[Keys.AUTO_SWITCH_PROFILES_ENABLED] ?: true
+    }
+
+    suspend fun saveListeningProfile(profile: ListeningProfile) {
+        val current = listeningProfilesFlow.first().toMutableList()
+        val existingIdx = current.indexOfFirst { it.id == profile.id }
+        if (existingIdx >= 0) current[existingIdx] = profile else current.add(profile)
+        dataStore.edit { preferences ->
+            preferences[Keys.LISTENING_PROFILES] = json.encodeToString(current)
+        }
+    }
+
+    suspend fun deleteListeningProfile(profileId: String) {
+        val current = listeningProfilesFlow.first().filterNot { it.id == profileId }
+        dataStore.edit { preferences ->
+            preferences[Keys.LISTENING_PROFILES] = json.encodeToString(current)
+            if (preferences[Keys.ACTIVE_LISTENING_PROFILE_ID] == profileId) {
+                preferences.remove(Keys.ACTIVE_LISTENING_PROFILE_ID)
+            }
+        }
+    }
+
+    suspend fun setActiveListeningProfileId(profileId: String?) {
+        dataStore.edit { preferences ->
+            if (profileId.isNullOrBlank()) {
+                preferences.remove(Keys.ACTIVE_LISTENING_PROFILE_ID)
+            } else {
+                preferences[Keys.ACTIVE_LISTENING_PROFILE_ID] = profileId
+            }
+        }
+    }
+
+    suspend fun setAutoSwitchProfilesEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[Keys.AUTO_SWITCH_PROFILES_ENABLED] = enabled
         }
     }
 }

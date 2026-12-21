@@ -122,6 +122,8 @@ constructor(
         val RECAP_HOME_CARD_DISMISSED_YEAR = intPreferencesKey("recap_home_card_dismissed_year")
         val ALLOWED_DIRECTORIES = stringSetPreferencesKey("allowed_directories")
         val BLOCKED_DIRECTORIES = stringSetPreferencesKey("blocked_directories")
+        val SELECTED_FOLDERS_ONLY = booleanPreferencesKey("selected_folders_only")
+        val SHOW_LYRICS = booleanPreferencesKey("show_lyrics")
         val INITIAL_SETUP_DONE = booleanPreferencesKey("initial_setup_done")
         val PLAYER_THEME_PREFERENCE = stringPreferencesKey("player_theme_preference_v2")
         val ALBUM_ART_PALETTE_STYLE = stringPreferencesKey("album_art_palette_style_v1")
@@ -1040,6 +1042,32 @@ constructor(
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.BLOCKED_DIRECTORIES] ?: emptySet()
             }.distinctUntilChanged()
+
+    val selectedFoldersOnlyFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.SELECTED_FOLDERS_ONLY] ?: false
+            }.distinctUntilChanged()
+
+    suspend fun setSelectedFoldersOnly(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SELECTED_FOLDERS_ONLY] = enabled
+            preferences[PreferencesKeys.LAST_SYNC_TIMESTAMP] = 0L
+            val currentVersion = preferences[PreferencesKeys.DIRECTORY_RULES_VERSION] ?: 0
+            preferences[PreferencesKeys.DIRECTORY_RULES_VERSION] =
+                if (currentVersion == Int.MAX_VALUE) 0 else currentVersion + 1
+        }
+    }
+
+    val showLyricsFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.SHOW_LYRICS] ?: true
+            }.distinctUntilChanged()
+
+    suspend fun setShowLyrics(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SHOW_LYRICS] = enabled
+        }
+    }
 
     val initialSetupDoneFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->

@@ -173,11 +173,13 @@ class MediaStoreSongRepository @Inject constructor(
                 val mimeTypeCol = cursor.getColumnIndex(MediaStore.Audio.Media.MIME_TYPE)
                 val albumArtistCol = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM_ARTIST)
 
+                val selectedOnly = userPreferencesRepository.selectedFoldersOnlyFlow.first()
                 val resolver = DirectoryRuleResolver(
-                    allowedDirs.map(::normalizePath).toSet(),
-                    blockedDirs.map(::normalizePath).toSet()
+                    allowed = allowedDirs.map(::normalizePath).toSet(),
+                    blocked = blockedDirs.map(::normalizePath).toSet(),
+                    selectedFoldersOnly = selectedOnly
                 )
-                val isFilterActive = blockedDirs.isNotEmpty()
+                val isFilterActive = resolver.isFilteringActive
 
                 while (cursor.moveToNext()) {
                     val path = cursor.getString(pathCol)
@@ -402,21 +404,21 @@ class MediaStoreSongRepository @Inject constructor(
                 val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
                 val pathCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
 
+                val selectedOnly = userPreferencesRepository.selectedFoldersOnlyFlow.first()
                 val resolver = DirectoryRuleResolver(
-                    allowedDirs.map(::normalizePath).toSet(),
-                    blockedDirs.map(::normalizePath).toSet()
+                    allowed = allowedDirs.map(::normalizePath).toSet(),
+                    blocked = blockedDirs.map(::normalizePath).toSet(),
+                    selectedFoldersOnly = selectedOnly
                 )
-                val isFilterActive = blockedDirs.isNotEmpty()
+                val isFilterActive = resolver.isFilteringActive
 
                 while (cursor.moveToNext()) {
                     val path = cursor.getString(pathCol)
                     if (isFilterActive) {
-                        if (isFilterActive) {
-                            val lastSlashIndex = path.lastIndexOf('/')
-                            val parentPath = if (lastSlashIndex != -1) path.substring(0, lastSlashIndex) else ""
-                            if (resolver.isBlocked(parentPath)) {
-                                continue
-                            }
+                        val lastSlashIndex = path.lastIndexOf('/')
+                        val parentPath = if (lastSlashIndex != -1) path.substring(0, lastSlashIndex) else ""
+                        if (resolver.isBlocked(parentPath)) {
+                            continue
                         }
                     }
                     ids.add(cursor.getLong(idCol))
@@ -435,11 +437,13 @@ class MediaStoreSongRepository @Inject constructor(
         allowedDirs: Set<String>,
         blockedDirs: Set<String>
     ): Pair<List<String>, Boolean> {
+        val selectedOnly = userPreferencesRepository.selectedFoldersOnlyFlow.first()
         return DirectoryFilterUtils.computeAllowedParentDirs(
             allowedDirs = allowedDirs,
             blockedDirs = blockedDirs,
             getAllParentDirs = { musicDao.getDistinctParentDirectories() },
-            normalizePath = ::normalizePath
+            normalizePath = ::normalizePath,
+            selectedFoldersOnly = selectedOnly
         )
     }
 

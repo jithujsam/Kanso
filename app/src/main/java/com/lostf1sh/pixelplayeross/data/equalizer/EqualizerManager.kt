@@ -64,6 +64,18 @@ class EqualizerManager @Inject constructor(
     fun applyPreset(preset: EqualizerPreset) =
         _settings.update { it.copy(bandLevelsDb = preset.bandLevels.toBands()) }
 
+    /** Atomically applies all EQ and DSP settings from a [ListeningProfile]. */
+    fun applySettings(settings: AudioEffectsSettings) {
+        _settings.value = settings.copy(
+            bandLevelsDb = settings.bandLevelsDb.toBands().map {
+                it.coerceIn(-EqualizerDsp.MAX_BAND_DB, EqualizerDsp.MAX_BAND_DB)
+            },
+            bassBoostStrength = settings.bassBoostStrength.coerceIn(0, 1000),
+            virtualizerStrength = settings.virtualizerStrength.coerceIn(0, 1000),
+            loudnessGainMb = settings.loudnessGainMb.coerceIn(0, 1000),
+        )
+    }
+
     fun setBassBoostEnabled(enabled: Boolean) = _settings.update { it.copy(bassBoostEnabled = enabled) }
 
     fun setBassBoostStrength(strength: Int) =

@@ -164,6 +164,10 @@ fun EqualizerScreen(
     equalizerViewModel: EqualizerViewModel = hiltViewModel()
 ) {
     val uiState by equalizerViewModel.uiState.collectAsStateWithLifecycle()
+    val listeningProfiles by equalizerViewModel.listeningProfiles.collectAsStateWithLifecycle()
+    val activeListeningProfileId by equalizerViewModel.activeListeningProfileId.collectAsStateWithLifecycle()
+    val autoSwitchProfilesEnabled by equalizerViewModel.autoSwitchProfilesEnabled.collectAsStateWithLifecycle()
+    val activeOutputDevice by equalizerViewModel.activeOutputDevice.collectAsStateWithLifecycle()
 
     var showCustomPresetsSheet by remember { mutableStateOf(false) }
     var showReorderSheet by remember { mutableStateOf(false) }
@@ -300,6 +304,26 @@ fun EqualizerScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            item(key = "listening_profiles") {
+                com.lostf1sh.pixelplayeross.presentation.components.ListeningProfilesSection(
+                    profiles = listeningProfiles,
+                    activeProfileId = activeListeningProfileId,
+                    activeDevice = activeOutputDevice,
+                    autoSwitchEnabled = autoSwitchProfilesEnabled,
+                    onApplyProfile = equalizerViewModel::applyListeningProfile,
+                    onSaveProfile = { name, gearType, bindDevice, bindKindOnly, autoSwitch ->
+                        equalizerViewModel.saveCurrentAsListeningProfile(
+                            name = name,
+                            gearType = gearType,
+                            bindCurrentDevice = bindDevice,
+                            bindKindOnly = bindKindOnly,
+                            autoSwitch = autoSwitch,
+                        )
+                    },
+                    onDeleteProfile = equalizerViewModel::deleteListeningProfile,
+                    onToggleAutoSwitch = equalizerViewModel::setAutoSwitchProfilesEnabled,
+                )
+            }
             item(key = "preset_tabs") {
                 val visiblePresets = remember(uiState.accessiblePresets) {
                     val defaultPresets = uiState.accessiblePresets.filter { !it.isCustom }

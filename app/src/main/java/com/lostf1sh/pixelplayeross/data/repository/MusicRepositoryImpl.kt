@@ -144,12 +144,12 @@ class MusicRepositoryImpl @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     private val cachedDirFilter: StateFlow<CachedDirFilter> = combine(
         userPreferencesRepository.allowedDirectoriesFlow,
-        userPreferencesRepository.blockedDirectoriesFlow
-    ) { allowed, blocked -> allowed to blocked }
-        .flatMapLatest { (allowed, blocked) ->
-            if (blocked.isEmpty()) {
-                // No blocked dirs => no directory filter is applied. Avoid observing the
-                // songs table at all in this (common) case.
+        userPreferencesRepository.blockedDirectoriesFlow,
+        userPreferencesRepository.selectedFoldersOnlyFlow
+    ) { allowed, blocked, selectedOnly -> Triple(allowed, blocked, selectedOnly) }
+        .flatMapLatest { (allowed, blocked, selectedOnly) ->
+            if (!selectedOnly && blocked.isEmpty()) {
+                // No blocked dirs and allowlist disabled => no directory filter is applied.
                 flowOf(CachedDirFilter(emptyList(), false))
             } else {
                 // Recompute whenever the set of song folders changes (e.g. after a sync),
@@ -165,7 +165,8 @@ class MusicRepositoryImpl @Inject constructor(
                             allowedDirs = allowed,
                             blockedDirs = blocked,
                             getAllParentDirs = { parentDirs },
-                            normalizePath = ::normalizePath
+                            normalizePath = ::normalizePath,
+                            selectedFoldersOnly = selectedOnly
                         )
                         CachedDirFilter(dirs, apply)
                     }
@@ -422,11 +423,13 @@ class MusicRepositoryImpl @Inject constructor(
         allowedDirs: Set<String>,
         blockedDirs: Set<String>
     ): Pair<List<String>, Boolean> {
+        val selectedOnly = userPreferencesRepository.selectedFoldersOnlyFlow.first()
         return DirectoryFilterUtils.computeAllowedParentDirs(
             allowedDirs = allowedDirs,
             blockedDirs = blockedDirs,
             getAllParentDirs = { musicDao.getDistinctParentDirectories() },
-            normalizePath = ::normalizePath
+            normalizePath = ::normalizePath,
+            selectedFoldersOnly = selectedOnly
         )
     }
 
@@ -1068,13 +1071,15 @@ class MusicRepositoryImpl @Inject constructor(
             userPreferencesRepository.allowedDirectoriesFlow,
             userPreferencesRepository.blockedDirectoriesFlow,
             userPreferencesRepository.isFolderFilterActiveFlow,
-            userPreferencesRepository.foldersSourceFlow
-        ) { allowedDirs, blockedDirs, isFolderFilterActive, folderSource ->
+            userPreferencesRepository.foldersSourceFlow,
+            userPreferencesRepository.selectedFoldersOnlyFlow
+        ) { allowedDirs, blockedDirs, isFolderFilterActive, folderSource, selectedOnly ->
             FolderFlowConfig(
                 allowedDirs = allowedDirs,
                 blockedDirs = blockedDirs,
                 isFolderFilterActive = isFolderFilterActive,
-                folderSource = folderSource
+                folderSource = folderSource,
+                selectedFoldersOnly = selectedOnly
             )
         }.flatMapLatest { config ->
             flow {
@@ -1094,7 +1099,8 @@ class MusicRepositoryImpl @Inject constructor(
                             blockedDirs = config.blockedDirs,
                             isFolderFilterActive = config.isFolderFilterActive,
                             folderSource = config.folderSource,
-                            context = context
+                            context = context,
+                            selectedFoldersOnly = config.selectedFoldersOnly
                         )
                     }
                 )
@@ -1106,7 +1112,8 @@ class MusicRepositoryImpl @Inject constructor(
         val allowedDirs: Set<String>,
         val blockedDirs: Set<String>,
         val isFolderFilterActive: Boolean,
-        val folderSource: FolderSource
+        val folderSource: FolderSource,
+        val selectedFoldersOnly: Boolean
     )
 
     override suspend fun deleteById(id: Long) {

@@ -48,8 +48,12 @@ class AudioOutputStateHolder @Inject constructor(
     private val _outputs = MutableStateFlow<List<AudioOutputDevice>>(emptyList())
     val outputs: StateFlow<List<AudioOutputDevice>> = _outputs.asStateFlow()
 
+    private val _activeDevice = MutableStateFlow<AudioOutputDevice?>(null)
+    val activeDevice: StateFlow<AudioOutputDevice?> = _activeDevice.asStateFlow()
+
     private var preferredDeviceId: Int? = null
     private var pickerActive = false
+    private var alwaysWatch = false
     private var callbackRegistered = false
 
     private val deviceCallback = object : AudioDeviceCallback() {
@@ -63,6 +67,13 @@ class AudioOutputStateHolder @Inject constructor(
             }
             refresh()
         }
+    }
+
+    /** Keeps output tracking active for background listeners such as ListeningProfileManager. */
+    fun startWatching() {
+        alwaysWatch = true
+        updateDeviceCallback()
+        refresh()
     }
 
     /** Starts tracking devices while the picker is open; cheap to call repeatedly. */
@@ -99,7 +110,7 @@ class AudioOutputStateHolder @Inject constructor(
         val active = preferred
             ?: systemMediaRoute()?.let { route -> devices.firstOrNull { sameEndpoint(it, route) } }
             ?: devices.maxByOrNull { it.routePriority() }
-        _outputs.value = devices
+        val mapped = devices
             .distinctBy { endpointKey(it) }
             .sortedWith(
                 compareByDescending<AudioDeviceInfo> { it.routePriority() }
@@ -113,6 +124,8 @@ class AudioOutputStateHolder @Inject constructor(
                     isActive = active != null && sameEndpoint(device, active),
                 )
             }
+        _outputs.value = mapped
+        _activeDevice.value = mapped.firstOrNull { it.isActive }
     }
 
     private fun clearPreferredDevice() {
@@ -123,11 +136,11 @@ class AudioOutputStateHolder @Inject constructor(
     }
 
     /**
-     * Devices are watched while the picker is open, and for as long as a chosen output is in
-     * effect so its disconnection hands playback back to the system route.
+     * Devices are watched while the picker is open, while [startWatching] is enabled for
+     * auto-switching listening profiles, or while a chosen output is in effect.
      */
     private fun updateDeviceCallback() {
-        val shouldListen = pickerActive || preferredDeviceId != null
+        val shouldListen = pickerActive || alwaysWatch || preferredDeviceId != null
         if (shouldListen && !callbackRegistered) {
             audioManager.registerAudioDeviceCallback(deviceCallback, Handler(Looper.getMainLooper()))
             callbackRegistered = true

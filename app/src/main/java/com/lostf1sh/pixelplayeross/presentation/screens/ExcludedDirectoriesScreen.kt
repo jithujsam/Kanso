@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.presentation.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.FilledIconButton
@@ -51,6 +52,7 @@ fun ExcludedDirectoriesScreen(
     val isCurrentDirectoryResolved by settingsViewModel.isCurrentDirectoryResolved.collectAsStateWithLifecycle()
     val allAudioFolders by settingsViewModel.allAudioFolders.collectAsStateWithLifecycle()
     val isLoadingAllAudioFolders by settingsViewModel.isLoadingAllAudioFolders.collectAsStateWithLifecycle()
+    val selectedFoldersOnly by settingsViewModel.selectedFoldersOnly.collectAsStateWithLifecycle()
     val explorerRoot = settingsViewModel.explorerRoot()
     val isAtRoot = settingsViewModel.isAtRoot()
 
@@ -69,46 +71,88 @@ fun ExcludedDirectoriesScreen(
         settingsViewModel.navigateUp()
     }
 
-    FileExplorerContent(
-        currentPath = currentPath,
-        directoryChildren = directoryChildren,
-        availableStorages = availableStorages,
-        selectedStorageIndex = selectedStorageIndex,
-        isLoading = isLoadingDirectories,
-        isPriming = isExplorerPriming,
-        isReady = isExplorerReady,
-        isCurrentDirectoryResolved = isCurrentDirectoryResolved,
-        isAtRoot = isAtRoot,
-        rootDirectory = explorerRoot,
-        onNavigateTo = settingsViewModel::loadDirectory,
-        onNavigateUp = settingsViewModel::navigateUp,
-        onNavigateHome = { settingsViewModel.loadDirectory(explorerRoot) },
-        onToggleAllowed = settingsViewModel::toggleDirectoryAllowed,
-        onRefresh = settingsViewModel::refreshExplorer,
-        onStorageSelected = settingsViewModel::selectStorage,
-        onDone = leave,
-        onDismiss = leave,
-        title = stringResource(R.string.setcat_excluded_directories_title),
-        navigationIcon = {
-            FilledIconButton(
-                modifier = Modifier.padding(start = 6.dp),
-                onClick = leave,
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                )
+    androidx.compose.foundation.layout.Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+    ) {
+        androidx.compose.material3.Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+            modifier = Modifier
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            androidx.compose.foundation.layout.Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.auth_cd_back)
+                androidx.compose.foundation.layout.Row(
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+                ) {
+                    androidx.compose.material3.FilterChip(
+                        selected = !selectedFoldersOnly,
+                        onClick = { settingsViewModel.setSelectedFoldersOnly(false) },
+                        label = { androidx.compose.material3.Text("All folders") }
+                    )
+                    androidx.compose.material3.FilterChip(
+                        selected = selectedFoldersOnly,
+                        onClick = { settingsViewModel.setSelectedFoldersOnly(true) },
+                        label = { androidx.compose.material3.Text("Selected only") }
+                    )
+                }
+                androidx.compose.material3.Text(
+                    text = if (selectedFoldersOnly) {
+                        "Only checked folders are scanned and searchable. Voice notes and recordings stay hidden."
+                    } else {
+                        "All folders are scanned except any you turn off below."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        },
-        // Leave room for the mini player only while it is actually showing.
-        extraBottomPadding = if (isMiniplayerVisible) MiniPlayerHeight else 0.dp,
-        allFolders = allAudioFolders,
-        isLoadingAllFolders = isLoadingAllAudioFolders,
-        onRequestAllFolders = settingsViewModel::loadAllAudioFolders,
-        modifier = Modifier.fillMaxSize()
-    )
+        }
+
+        FileExplorerContent(
+            currentPath = currentPath,
+            directoryChildren = directoryChildren,
+            availableStorages = availableStorages,
+            selectedStorageIndex = selectedStorageIndex,
+            isLoading = isLoadingDirectories,
+            isPriming = isExplorerPriming,
+            isReady = isExplorerReady,
+            isCurrentDirectoryResolved = isCurrentDirectoryResolved,
+            isAtRoot = isAtRoot,
+            rootDirectory = explorerRoot,
+            onNavigateTo = settingsViewModel::loadDirectory,
+            onNavigateUp = settingsViewModel::navigateUp,
+            onNavigateHome = { settingsViewModel.loadDirectory(explorerRoot) },
+            onToggleAllowed = settingsViewModel::toggleDirectoryAllowed,
+            onRefresh = settingsViewModel::refreshExplorer,
+            onStorageSelected = settingsViewModel::selectStorage,
+            onDone = leave,
+            onDismiss = leave,
+            title = if (selectedFoldersOnly) "Music Folders" else stringResource(R.string.setcat_excluded_directories_title),
+            navigationIcon = {
+                FilledIconButton(
+                    modifier = Modifier.padding(start = 6.dp),
+                    onClick = leave,
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.auth_cd_back)
+                    )
+                }
+            },
+            // Leave room for the mini player only while it is actually showing.
+            extraBottomPadding = if (isMiniplayerVisible) MiniPlayerHeight else 0.dp,
+            allFolders = allAudioFolders,
+            isLoadingAllFolders = isLoadingAllAudioFolders,
+            onRequestAllFolders = settingsViewModel::loadAllAudioFolders,
+            modifier = Modifier.weight(1f)
+        )
+    }
 }
